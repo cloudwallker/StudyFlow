@@ -117,3 +117,5 @@ This repository does not currently declare a root license for StudyFlow's own co
 ## Interface
 
 An offline Windows study planner with larger calendar controls, visible keyboard focus, and a shortcut to the main workspace.
+
+Task titles may start with a date such as `2028/3/1: Review` or `2028年3月1日复习`. The import preview shows the calendar date; explicit plan entries retain priority.

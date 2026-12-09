@@ -43,7 +43,10 @@ export function resolveSchedule(document: ImportDocument, value?: unknown): {
   // A date prefix in a task title is also explicit; plans.date still takes priority.
   for (const task of document.tasks) {
     if (scheduled.has(task.taskKey)) continue;
-    const date = /^(\d{4}-\d{2}-\d{2})(?=$|[\s｜|:：、])/u.exec(task.title)?.[1];
+    const title = task.title.normalize('NFKC').trim();
+    const match = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?=$|[\s|:、])/u.exec(title) ??
+      /^(\d{4})(年)(\d{1,2})月(\d{1,2})日/u.exec(title);
+    const date = match && [match[1], match[3].padStart(2, '0'), match[4].padStart(2, '0')].join('-');
     if (date && validDate(date)) { plans.push({ date, taskKey: task.taskKey, minutes: task.estimateMinutes }); scheduled.add(task.taskKey); }
   }
   for (const plan of plans) {
