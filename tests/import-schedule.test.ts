@@ -39,3 +39,9 @@ it('does not silently choose between inconsistent anchors', () => {
   ]);
   expect(result.errors.join()).toContain('不一致');
 });
+
+it('reads Chinese and slash date prefixes without accepting impossible or mixed dates', () => {
+  const result = run(['２０２８年２月２９日复习', '2028/3/1: recap', '2028-3-2 next',
+    '2028/2/30 invalid', '2028/3-2 mixed'], []);
+  expect(result.plans.map(plan => plan.date)).toEqual(['2028-02-29', '2028-03-01', '2028-03-02']);
+});
