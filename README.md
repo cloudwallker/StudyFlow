@@ -121,3 +121,5 @@ An offline Windows study planner with larger calendar controls, visible keyboard
 Task titles may start with a date such as `2028/3/1: Review` or `2028年3月1日复习`. The import preview shows the calendar date; explicit plan entries retain priority.
 
 In import previews, `Week 2 Day 1` and `第2周第1天` both mean the eighth day counted from the plan start. Each week spans seven days regardless of weekday. Numbered days such as `第一〇二天` also keep every digit.
+
+A title starting with `2028.02.29 Day 2` sets February 28 as day one for that project. The date in an explicit plan takes priority. A number alone after a date, such as `10 pages`, does not set a day number.

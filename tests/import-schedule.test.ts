@@ -59,3 +59,18 @@ it('uses explicit plans as anchors and ignores out-of-range or malformed labels'
     { date: '2026-12-31', taskKey: '1', minutes: 10 },
   ]);
 });
+
+it('uses a marked day after a calendar date as an anchor for its project', () => {
+  expect(run(['２０２８．２．２９｜第2天练习', 'Day 1', 'Week 2 Day 1'], []).plans.map(p => p.date))
+    .toEqual(['2028-02-29', '2028-02-28', '2028-03-06']);
+  expect(run(['2028年2月29日Day 3', '第1天'], [
+    { date: '2027-01-02', taskKey: '0', minutes: 15 },
+  ]).plans.map(p => p.date)).toEqual(['2027-01-02', '2026-12-31']);
+});
+
+it('rejects inconsistent dated labels without anchoring from quantities or invalid dates', () => {
+  expect(run(['2028/2/29 Day 1', '2028-03-02 Day 2', '第3天'], []).errors.join()).toContain('不一致');
+  const preview = run(['2028.2.29 10 pages', '2028.2-29 Day 2', '2028.2.30 Day 1', 'Day 2'], []);
+  expect(preview.plans).toHaveLength(1);
+  expect(preview.errors.join()).toContain('第 1 天');
+});

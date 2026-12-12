@@ -52,18 +52,29 @@ export function resolveSchedule(document: ImportDocument, value?: unknown): {
   const anchors = new Map<string, Set<string>>();
   const scheduled = new Set(document.plans.map(p => p.taskKey));
   const plans: ImportPlan[] = [...document.plans];
+  const datedDays = new Map<string, number>();
   // A date prefix in a task title is also explicit; plans.date still takes priority.
   for (const task of document.tasks) {
-    if (scheduled.has(task.taskKey)) continue;
     const title = task.title.normalize('NFKC').trim();
-    const match = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?=$|[\s|:、])/u.exec(title) ??
+    const match = /^(\d{4})([./-])(\d{1,2})\2(\d{1,2})(?=$|[\s|:、])/u.exec(title) ??
       /^(\d{4})(年)(\d{1,2})月(\d{1,2})日/u.exec(title);
     if (!match?.[1] || !match[3] || !match[4]) continue;
     const date = [match[1], match[3].padStart(2, '0'), match[4].padStart(2, '0')].join('-');
-    if (validDate(date)) { plans.push({ date, taskKey: task.taskKey, minutes: task.estimateMinutes }); scheduled.add(task.taskKey); }
+    if (!validDate(date)) continue;
+    // Require a marked day after a date: "2028.2.29 10 pages" is a quantity.
+    const rest = title.slice(match[0].length).replace(/^[\s|:、]+/u, '');
+    if (/^(?:第|day|week)/iu.test(rest)) {
+      const day = dayNumber(rest);
+      if (day !== null) datedDays.set(task.taskKey, day);
+    }
+    if (!scheduled.has(task.taskKey)) {
+      plans.push({ date, taskKey: task.taskKey, minutes: task.estimateMinutes });
+      scheduled.add(task.taskKey);
+    }
   }
   for (const plan of plans) {
-    const task = tasks.get(plan.taskKey)!; const day = dayNumber(task.title);
+    const task = tasks.get(plan.taskKey)!;
+    const day = datedDays.get(plan.taskKey) ?? dayNumber(task.title);
     if (day === null) continue;
     const dates = anchors.get(task.project) ?? new Set<string>();
     dates.add(shift(plan.date, 1 - day)); anchors.set(task.project, dates);
