@@ -45,3 +45,17 @@ it('reads Chinese and slash date prefixes without accepting impossible or mixed 
     '2028/2/30 invalid', '2028/3-2 mixed'], []);
   expect(result.plans.map(plan => plan.date)).toEqual(['2028-02-29', '2028-03-01', '2028-03-02']);
 });
+
+it('schedules week/day blocks relative to day one, including full-width digits', () => {
+  const result = run(['第２周第１天复习', 'Week 2 Day 3: Quiz', '第〇一〇天总结'], [], '2028-02-21');
+  expect(result.plans.map(p => p.date)).toEqual(['2028-02-28', '2028-03-01', '2028-03-01']);
+});
+
+it('uses explicit plans as anchors and ignores out-of-range or malformed labels', () => {
+  const result = run(['Week 2 Day 1', '第1周第7天', 'Week 0 Day 1', 'Week 2 Day 8',
+    '第53周第3天', 'Week 2 Day 10', '第1二天'], [{ date: '2027-01-01', taskKey: '0', minutes: 15 }]);
+  expect(result.plans).toEqual([
+    { date: '2027-01-01', taskKey: '0', minutes: 15 },
+    { date: '2026-12-31', taskKey: '1', minutes: 10 },
+  ]);
+});

@@ -3,6 +3,12 @@ import { parseImport, type ImportDocument, type ImportPlan } from './json-plan';
 /** Only recognize a day marker at the beginning, never a quantity inside prose. */
 export function dayNumber(title: string): number | null {
   const normalized = title.normalize('NFKC').trim();
+  // A week here is a seven-day block relative to the plan start, not a calendar week.
+  const week = /^(?:第\s*(\d{1,2})\s*周\s*第\s*([1-7])\s*天|week\s*(\d{1,2})\s+day\s*([1-7])(?=$|[^\da-z.]))/iu.exec(normalized);
+  if (week) {
+    const day = (Number(week[1] ?? week[3]) - 1) * 7 + Number(week[2] ?? week[4]);
+    return day >= 1 && day <= 366 ? day : null;
+  }
   const marked = /^(?:第\s*([\d零〇一二两三四五六七八九十百\s]+)\s*天|day\s*(\d+)(?=$|[^\da-z.]))/i.exec(normalized);
   const bare = /^(\d{1,3})(?:$|\s*[｜|:：、\-]|\.(?!\d)|\s+\D)/.exec(normalized);
   const value = (marked?.[1] ?? marked?.[2] ?? bare?.[1])?.replace(/\s/g, '');
@@ -10,6 +16,12 @@ export function dayNumber(title: string): number | null {
   let number = Number(value);
   if (!Number.isFinite(number)) {
     const digits: Record<string, number> = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+    // Positional numerals such as 一〇二 must retain every digit.
+    if (/^[零〇一二两三四五六七八九]+$/.test(value)) {
+      const positional = Number([...value].map(char => digits[char]).join(''));
+      return positional >= 1 && positional <= 366 ? positional : null;
+    }
+    if (/\d/.test(value)) return null;
     let sum = 0; let digit = 0;
     for (const char of value) {
       if (char === '十' || char === '百') { sum += (digit || 1) * (char === '十' ? 10 : 100); digit = 0; }
@@ -46,8 +58,9 @@ export function resolveSchedule(document: ImportDocument, value?: unknown): {
     const title = task.title.normalize('NFKC').trim();
     const match = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?=$|[\s|:、])/u.exec(title) ??
       /^(\d{4})(年)(\d{1,2})月(\d{1,2})日/u.exec(title);
-    const date = match && [match[1], match[3].padStart(2, '0'), match[4].padStart(2, '0')].join('-');
-    if (date && validDate(date)) { plans.push({ date, taskKey: task.taskKey, minutes: task.estimateMinutes }); scheduled.add(task.taskKey); }
+    if (!match?.[1] || !match[3] || !match[4]) continue;
+    const date = [match[1], match[3].padStart(2, '0'), match[4].padStart(2, '0')].join('-');
+    if (validDate(date)) { plans.push({ date, taskKey: task.taskKey, minutes: task.estimateMinutes }); scheduled.add(task.taskKey); }
   }
   for (const plan of plans) {
     const task = tasks.get(plan.taskKey)!; const day = dayNumber(task.title);
